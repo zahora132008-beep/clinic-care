@@ -5,8 +5,13 @@
    ============================================================ */
 document.addEventListener('DOMContentLoaded', function () {
   var DB = window.DB;
-  if (!DB) return;
-  DB.init();
+  if (!DB) {
+    console.error('Clinic Care: js/store.js did not load, so the data layer is missing.');
+    var stuck = document.getElementById('pageLoader');
+    if (stuck) stuck.classList.add('hide');
+    return;
+  }
+  try { DB.init(); } catch (e) { console.error('Clinic Care: data layer failed to start', e); }
 
   var page = document.body.dataset.page || '';
   var user = DB.currentUser();
@@ -118,7 +123,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (DB.pagesFor(user.role).indexOf(page) === -1) { location.replace('index.html'); return; }
 
   /* ---------------- shared chrome ---------------- */
-  (function chrome() {
+  try { (function chrome() {
     setText('userName', user.name);
     setText('userRole', roleLabel(user.role));
     setText('userFirstName', firstName(user.name));
@@ -179,7 +184,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); gs.focus(); }
       });
     }
-  })();
+  })(); } catch (chromeErr) { console.error('Clinic Care: shell setup failed', chromeErr); }
 
   function qs(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
@@ -1038,8 +1043,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (page === 'appointments') initAppointments();
     if (page === 'records') initRecords();
   } catch (err) {
-    console.error(err);
+    console.error('Clinic Care: page render failed', err);
     toast('Something went wrong rendering this page.', true);
+  } finally {
+    hideLoader();
   }
-  hideLoader();
 });

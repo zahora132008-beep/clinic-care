@@ -11,7 +11,7 @@
 
   var DB_KEY = 'cliniccare.db.v1';
   var SESSION_KEY = 'cliniccare.session.v1';
-  var SCHEMA = 1;
+  var SCHEMA = 2;
 
   /* primary keys and id formats for every entity */
   var ENTITIES = {
@@ -143,19 +143,39 @@
   var db = null;
   var listeners = [];
 
+  var COLLECTIONS = ['users', 'departments', 'doctors', 'patients', 'appointments', 'records'];
+
+  function isArr(x) { return Array.isArray(x); }
+
+  /* A stored database is only trusted when every collection is a real array
+     with something in it. Anything else (first visit, an older schema, a
+     half-written or emptied store) is repaired from the seed instead of being
+     rendered as an empty clinic. */
+  function isEmptyStore(d) {
+    return COLLECTIONS.every(function (c) { return isArr(d[c]) && d[c].length === 0; });
+  }
+
   function load() {
+    var parsed = null;
     var raw = getItem(DB_KEY);
     if (raw) {
-      try {
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.schema === SCHEMA && parsed.patients && parsed.doctors) { db = parsed; return; }
-      } catch (e) { /* fall through to reseed */ }
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
     }
-    db = seed();
-    setItem(DB_KEY, JSON.stringify(db));
+    if (!parsed || typeof parsed !== 'object' || isArr(parsed) || isEmptyStore(parsed)) {
+      db = seed();
+      persist();
+      return;
+    }
+    var fresh = null;
+    COLLECTIONS.forEach(function (c) {
+      if (!isArr(parsed[c])) { fresh = fresh || seed(); parsed[c] = fresh[c]; }
+    });
+    if (!isArr(parsed.users) || !parsed.users.length) { fresh = fresh || seed(); parsed.users = fresh.users; }
+    parsed.schema = SCHEMA;
+    db = parsed;
+    persist();
   }
   function persist() { setItem(DB_KEY, JSON.stringify(db)); }
-
   function emit(what) {
     listeners.forEach(function (fn) { try { fn(what); } catch (e) { /* keep other listeners alive */ } });
     try { document.dispatchEvent(new CustomEvent('db:change', { detail: { what: what } })); } catch (e) {}
@@ -187,7 +207,11 @@
     PERMS: PERMS,
     get storageOk() { return storageOk; },
 
-    init: function () { if (!db) load(); return DB; },
+    init: function () {
+      try { if (!db) load(); } catch (e) { db = seed(); }
+      if (!db) db = seed();
+      return DB;
+    },
 
     all: function (entity) { return rows(entity).slice(); },
     get: function (entity, id) {
@@ -274,7 +298,7 @@
     /* demo helpers */
     reset: function () {
       db = seed();
-      setItem(DB_KEY, JSON.stringify(db));
+      persist();
       emit('reset');
     },
     exportJSON: function () { return JSON.stringify(db, null, 2); }
