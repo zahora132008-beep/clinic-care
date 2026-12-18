@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var DB_KEY = 'cliniccare.db.v1';
+  var DB_KEY = 'cliniccare.db.v2';
   var SESSION_KEY = 'cliniccare.session.v1';
   var SCHEMA = 2;
 
