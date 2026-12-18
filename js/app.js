@@ -1,0 +1,25 @@
+document.addEventListener('DOMContentLoaded',()=>{const loader=document.getElementById('pageLoader');setTimeout(()=>loader?.classList.add('hide'),450);
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{const href=a.getAttribute('href');if(href&&!href.startsWith('#')){e.preventDefault();loader?.classList.remove('hide');setTimeout(()=>location.href=href,180)}}));
+const menu=document.getElementById('mobileMenu');menu?.addEventListener('click',()=>document.querySelector('.sidebar')?.classList.toggle('open'));
+const get=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k))||fallback}catch{return fallback}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const patientForm=document.getElementById('patientForm'),patientModal=document.getElementById('patientModal');
+document.getElementById('addPatient')?.addEventListener('click',()=>patientModal.classList.add('show'));
+document.getElementById('closePatient')?.addEventListener('click',()=>patientModal.classList.remove('show'));
+patientModal?.addEventListener('click',e=>{if(e.target===patientModal)patientModal.classList.remove('show')});
+const addedPatients=get('clinicPatients',[]);
+if(patientForm){patientForm.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(patientForm));addedPatients.push({...d,id:d.pid||'PT-'+(1025+addedPatients.length),visit:d.visit||'Not yet'});save('clinicPatients',addedPatients);patientForm.reset();patientModal.classList.remove('show');renderPatients();alert('Patient saved successfully!')})}
+function renderPatients(){const body=document.getElementById('patientRows');if(!body)return;const all=get('clinicPatients',[]);all.forEach((p,i)=>{if(!document.getElementById('newpatient'+i)){const tr=document.createElement('tr');tr.id='newpatient'+i;tr.innerHTML=`<td class="patient-cell"><span class="avatar-placeholder">♙</span><b></b></td><td></td><td></td><td></td><td><span class="status confirmed">Active</span></td><td>•••</td>`;tr.querySelector('b').textContent=p.name;tr.children[1].textContent='#'+p.id;tr.children[2].textContent=p.phone;tr.children[3].textContent=p.visit;body.appendChild(tr)}});const count=document.getElementById('patientTotal');if(count)count.textContent=(1284+all.length).toLocaleString();const label=document.getElementById('patientCountLabel');if(label)label.textContent=`Showing ${4+all.length} of ${(1284+all.length).toLocaleString()} patients`; }
+renderPatients();
+document.getElementById('patientSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#patientRows tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')});
+const apptForm=document.getElementById('appointmentForm'),apptModal=document.getElementById('appointmentModal');
+document.getElementById('addAppointment')?.addEventListener('click',()=>apptModal.classList.add('show'));
+document.getElementById('closeAppointment')?.addEventListener('click',()=>apptModal.classList.remove('show'));
+apptModal?.addEventListener('click',e=>{if(e.target===apptModal)apptModal.classList.remove('show')});
+const savedAppointments=get('clinicAppointments',[]);
+if(apptForm){apptForm.addEventListener('submit',e=>{e.preventDefault();savedAppointments.push(Object.fromEntries(new FormData(apptForm)));save('clinicAppointments',savedAppointments);apptForm.reset();apptModal.classList.remove('show');renderAppointments();alert('Appointment booked successfully!')})}
+function renderAppointments(){const body=document.getElementById('appointmentRows');if(!body)return;get('clinicAppointments',[]).forEach((a,i)=>{if(document.getElementById('newappt'+i))return;const tr=document.createElement('tr');tr.id='newappt'+i;tr.innerHTML='<td class="patient-cell"><span class="avatar-placeholder">♙</span><b></b></td><td></td><td></td><td></td><td><span class="status confirmed">Confirmed</span></td>';tr.querySelector('b').textContent=a.name;tr.children[1].textContent=a.date+' · '+a.time;tr.children[2].textContent=a.doctor;tr.children[3].textContent=a.type;body.appendChild(tr)});const total=document.getElementById('appointmentTotal');if(total)total.textContent=42+get('clinicAppointments',[]).length}
+renderAppointments();
+document.getElementById('appointmentFilter')?.addEventListener('change',e=>{document.querySelectorAll('#appointmentRows tr').forEach(r=>r.style.display=e.target.value==='all'||r.textContent.includes(e.target.value)?'':'none')});
+document.getElementById('globalSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value.toLowerCase();const pages=[['patients.html','patients'],['appointments.html','appointments'],['doctors.html','doctors']];const match=pages.find(p=>p[1].includes(q));if(match)location.href=match[0];else alert('Try searching Patients, Appointments or Doctors.')}});
+});
